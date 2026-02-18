@@ -1,0 +1,12 @@
+name = "network-forensic-task"
+version = "1.0.0"
+description = "Network forensic investigation task"
+difficulty = "medium"
+
+[environment]
+type = "docker"
+dockerfile = "environment/Dockerfile"
+
+[task]
+timeout_seconds = 300
+max_memory_mb = 1024

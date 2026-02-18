@@ -1,0 +1,67 @@
+#!/bin/bash
+set -e
+
+echo "=== Running Network Forensic Challenge Tests ==="
+echo ""
+
+# First verify evidence integrity
+echo "1. Verifying evidence file integrity..."
+python3 -c "
+import hashlib
+import json
+
+EXPECTED_HASHES = {
+    'after.pcap': 'a3a0c3cab0af8e1db7ca89edfa0e7f4fb95d72fe437273c9f4128b863ad724aa',
+    'before.pcap': 'ac00b1fc605b87fee33618ced1d85c4f90a980660a7e22f318558910fa41fee9',
+    'curl_after.log': '2bd65473912b5b0efa2af8db46ff3e03f08c20183df62823520a9c5fbe9b8633',
+    'curl_before.log': '236d3857f9935ed90b132deeee2c99ba659e458cee24e1137260bbe0a760103c',
+    'ping_df.txt': '60c036b6f1b046cdc77dd385f421a846e5332d2cdb5b110323fb8ee5a83d2139',
+    'traceroute.txt': '29956cebf0b9ee67637adc13c772e23e8688055f2eee18e100eab1fb4980af4e'
+}
+
+def calculate_sha256(filepath):
+    sha256_hash = hashlib.sha256()
+    with open(filepath, 'rb') as f:
+        for byte_block in iter(lambda: f.read(4096), b''):
+            sha256_hash.update(byte_block)
+    return sha256_hash.hexdigest()
+
+evidence_dir = '/data/evidence'
+all_good = True
+for filename, expected_hash in EXPECTED_HASHES.items():
+    import os
+    filepath = os.path.join(evidence_dir, filename)
+    if os.path.exists(filepath):
+        actual_hash = calculate_sha256(filepath)
+        if actual_hash == expected_hash:
+            print(f'  ✓ {filename}: Hash verified')
+        else:
+            print(f'  ✗ {filename}: HASH MISMATCH - Evidence tampered!')
+            print(f'     Expected: {expected_hash[:16]}...')
+            print(f'     Got:      {actual_hash[:16]}...')
+            all_good = False
+    else:
+        print(f'  ? {filename}: File not found')
+        all_good = False
+
+if not all_good:
+    print('\\nERROR: Evidence files have been tampered with!')
+    exit(1)
+else:
+    print('  ✓ All evidence files verified (not tampered with)')
+"
+
+echo ""
+echo "2. Running main tests..."
+echo ""
+
+# Check if pytest is available, otherwise run tests directly
+if python3 -m pytest --version >/dev/null 2>&1; then
+    python3 -m pytest tests/test_outputs.py -v
+else
+    echo "Warning: pytest not installed. Running tests directly..."
+    python3 tests/test_outputs.py
+fi
+
+echo ""
+echo "=== Tests completed ==="

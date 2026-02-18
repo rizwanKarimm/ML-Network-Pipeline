@@ -1,0 +1,3 @@
+DF ping sweep to 10.20.0.2
+PING 10.20.0.2 (10.20.0.2) 1420(1448) bytes of data.
+ping: local error: message too long, mtu=1420
